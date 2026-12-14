@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.0.11] - 2026-12-14
+
 ### Added
 
 - Add `BoundingBoxXYZ.GetWorldBounds()`/`Transformed()`, version-independent `ElementId.IdValue()`, `Category.IsBuiltInCategory()`, and `Parameter.IsYesNo()` helpers.
