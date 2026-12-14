@@ -39,12 +39,40 @@ public static class BoundingBoxXyzExtensions
                     || other.Max.Z < boundingBox.Min.Z - tolerance);
             }
 
-            GetWorldBounds(boundingBox, out XYZ min, out XYZ max);
-            GetWorldBounds(other, out XYZ otherMin, out XYZ otherMax);
+            GetWorldBoundsCore(boundingBox, out XYZ min, out XYZ max);
+            GetWorldBoundsCore(other, out XYZ otherMin, out XYZ otherMax);
 
             return max.X >= otherMin.X - tolerance && min.X <= otherMax.X + tolerance
                 && max.Y >= otherMin.Y - tolerance && min.Y <= otherMax.Y + tolerance
                 && max.Z >= otherMin.Z - tolerance && min.Z <= otherMax.Z + tolerance;
+        }
+
+        /// <summary>
+        /// Computes the axis-aligned world-space bounds of this bounding box, accounting for its
+        /// possibly non-identity <see cref="BoundingBoxXYZ.Transform"/>.
+        /// </summary>
+        /// <param name="min">The resulting world-space minimum corner.</param>
+        /// <param name="max">The resulting world-space maximum corner.</param>
+        public void GetWorldBounds(out XYZ min, out XYZ max)
+        {
+            boundingBox = Guard.ThrowIfNull(boundingBox, nameof(boundingBox));
+            GetWorldBoundsCore(boundingBox, out min, out max);
+        }
+
+        /// <summary>
+        /// Returns a new axis-aligned bounding box that contains this box's world bounds transformed by
+        /// <paramref name="transform"/>.
+        /// </summary>
+        /// <param name="transform">The transform to apply to the world-space bounds.</param>
+        /// <returns>A new bounding box containing the transformed corners.</returns>
+        public BoundingBoxXYZ Transformed(Transform transform)
+        {
+            boundingBox = Guard.ThrowIfNull(boundingBox, nameof(boundingBox));
+            transform = Guard.ThrowIfNull(transform, nameof(transform));
+
+            GetWorldBoundsCore(boundingBox, out XYZ sourceMin, out XYZ sourceMax);
+            TransformCorners(sourceMin, sourceMax, transform, out XYZ min, out XYZ max);
+            return new BoundingBoxXYZ { Min = min, Max = max };
         }
     }
 
@@ -56,7 +84,7 @@ public static class BoundingBoxXyzExtensions
     /// <param name="boundingBox">The bounding box whose world bounds are computed.</param>
     /// <param name="min">The resulting world-space minimum corner.</param>
     /// <param name="max">The resulting world-space maximum corner.</param>
-    private static void GetWorldBounds(BoundingBoxXYZ boundingBox, out XYZ min, out XYZ max)
+    private static void GetWorldBoundsCore(BoundingBoxXYZ boundingBox, out XYZ min, out XYZ max)
     {
         if (boundingBox.Transform.IsIdentity)
         {
@@ -65,9 +93,15 @@ public static class BoundingBoxXyzExtensions
             return;
         }
 
-        XYZ localMin = boundingBox.Min;
-        XYZ localMax = boundingBox.Max;
-        Transform transform = boundingBox.Transform;
+        TransformCorners(boundingBox.Min, boundingBox.Max, boundingBox.Transform, out min, out max);
+    }
+
+    /// <summary>
+    /// Transforms all 8 corners of the box defined by <paramref name="from"/> and <paramref name="to"/>
+    /// and returns the axis-aligned bounds around the transformed corners.
+    /// </summary>
+    private static void TransformCorners(XYZ from, XYZ to, Transform transform, out XYZ min, out XYZ max)
+    {
         double minX = double.PositiveInfinity;
         double minY = double.PositiveInfinity;
         double minZ = double.PositiveInfinity;
@@ -78,17 +112,17 @@ public static class BoundingBoxXyzExtensions
         for (int index = 0; index < 8; index++)
         {
             var vertex = new XYZ(
-                (index & 1) == 0 ? localMin.X : localMax.X,
-                (index & 2) == 0 ? localMin.Y : localMax.Y,
-                (index & 4) == 0 ? localMin.Z : localMax.Z);
-            XYZ worldVertex = transform.OfPoint(vertex);
+                (index & 1) == 0 ? from.X : to.X,
+                (index & 2) == 0 ? from.Y : to.Y,
+                (index & 4) == 0 ? from.Z : to.Z);
+            XYZ transformedVertex = transform.OfPoint(vertex);
 
-            minX = Math.Min(minX, worldVertex.X);
-            minY = Math.Min(minY, worldVertex.Y);
-            minZ = Math.Min(minZ, worldVertex.Z);
-            maxX = Math.Max(maxX, worldVertex.X);
-            maxY = Math.Max(maxY, worldVertex.Y);
-            maxZ = Math.Max(maxZ, worldVertex.Z);
+            minX = Math.Min(minX, transformedVertex.X);
+            minY = Math.Min(minY, transformedVertex.Y);
+            minZ = Math.Min(minZ, transformedVertex.Z);
+            maxX = Math.Max(maxX, transformedVertex.X);
+            maxY = Math.Max(maxY, transformedVertex.Y);
+            maxZ = Math.Max(maxZ, transformedVertex.Z);
         }
 
         min = new XYZ(minX, minY, minZ);
