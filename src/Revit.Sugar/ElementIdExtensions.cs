@@ -42,6 +42,23 @@ public static class ElementIdExtensions
 #endif
         }
 
+        /// <summary>
+        /// Gets the numeric value of this id as a <c>long</c> on every supported Revit version.
+        /// </summary>
+        /// <returns>The numeric value of this id.</returns>
+        /// <remarks>
+        /// Unlike <see cref="Value"/>, the declared return type does not change between Revit versions,
+        /// so generic inference (dictionaries, grouping, sorting) remains stable.
+        /// </remarks>
+        public long IdValue()
+        {
+#if !AFTER2024
+            return id.IntegerValue;
+#else
+            return id.Value;
+#endif
+        }
+
 #if !AFTER2024
         /// <summary>
         /// Gets the numeric value of this id, as an <see langword="int"/> on Revit versions
