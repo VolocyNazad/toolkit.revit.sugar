@@ -8,6 +8,6 @@
   <ItemGroup>
     <PackageVersion Include="Nice3point.TUnit.Revit" Version="$(Nice3pointTUnitVersion)" />
     <PackageVersion Include="Polyfill" Version="11.4.0" />
-    <PackageVersion Include="PolySharp" Version="1.16.0" />
+    <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
 </Project>
